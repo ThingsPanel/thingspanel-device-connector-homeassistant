@@ -18,7 +18,7 @@ actions:
               and is_number(temp) and state_attr(temp_id,'unit_of_measurement') == '°C'
               and problem in ['on','off'] and -40 <= (temp|float) <= 80
               and 0 <= now_ts-temp_ts <= 1800 and 0 <= now_ts-error_ts <= 1800 %}
-          {{ {'room_temperature_c': temp|float, 'unit_error': problem=='on'} | to_json }}
+          {{ {'room_temperature_c': temp|float, 'unit_error': problem=='on'} }}
         {% endif %}
   - condition: template
     value_template: "{{ (payload | string | trim) != '' and payload is mapping }}"

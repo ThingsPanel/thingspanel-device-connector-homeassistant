@@ -8,9 +8,9 @@
 ## 先在客户授权的隔离环境配置
 1. 在 HA ≥2026.7 中验证现有 MELCloud Home 集成正常、设备属于客户且数据许可明确；从实体列表核对实际 ATA 室温及故障二进制传感器实体 ID。仅示例用 sensor.melcloud_room_temperature、binary_sensor.melcloud_error，真实 ID 通常不同。
 2. 在 ThingsPanel 创建独立 MQTT 直连设备与只读物模型：room_temperature_c 数值 单位 °C；unit_error Boolean，无命令/属性写入。按实际平台授权生成独立设备 MQTT 身份并设置合理上线状态超时，不假设连接状态等于设备在线。HA MQTT 集成只能配置一个主要 Broker；**不要替换客户现有 MQTT broker**。仅当客户专用 HA 实例/已配置同一授权 broker、设备唯一身份以及 topic ACL 验证时，使用该示例。否则由客户本地受控桥接器（独立账号+ACL、过滤设备和遥测 topic）转发；该桥接器此处不提供，不建议未经授权改 broker。
-3. 客户操作 HA 官方 MQTT 集成设置，使用 ThingsPanel TLS endpoint、专用设备账号和仅许可 devices/telemetry 发布的权限；凭据保存在 HA 自己的合法秘密存储，不粘贴到本指南、市场、ThingsPanel 第三方 voucher 或 YAML。实际平台若无法提供最小权限/可信 TLS，此路径停止。不可让共享账户发送其他设备数据或命令。
+3. 客户操作 HA 官方 MQTT 集成设置，使用 ThingsPanel TLS endpoint、专用设备账号和仅许可 devices/telemetry 发布的权限；凭据保存在 HA 自己的合法秘密存储，不粘贴到本指南、市场、ThingsPanel 第三方 voucher 或 YAML。在 MQTT 集成选项关闭 discovery、birth message 和 will message，避免专用遥测身份发布其他主题或订阅发现通配符。实际平台若无法提供最小权限/可信 TLS，此路径停止。不可让共享账户发送其他设备数据或命令。
 4. 首先在 HA 模板开发者工具粘贴 ata-payload.jinja，替换两处 entity ID，验证输出如 {"room_temperature_c":21.25,"unit_error":false}。数值 0 保留；unknown/unavailable/非数、错误单位、未来时间戳或 HA 本地更新超过30分钟不生成 payload。此阈值故意保守，静态故障传感器可能未改变且被抑制；不要把 HA last_updated 当作厂商测量时间，或据此宣称实际物理在线。实际场景应按实体更新特性调整并区分网络、HA、云可达性；不要用 fixtures 默认替换真实观察。
-5. 可将 ata-automation.example.yaml 导入 HA 自动化 YAML 编辑器（不是 ThingsPanel 原生模板），验证变量 payload 在当前版本是映射值，condition 会拒绝空/非映射；再检查 HA trace、ThingsPanel 实际 QoS1 当前/历史等。示例每5分钟最多1条，不保留消息，只有 read-only MQTT publish；如果不满足、安全验证未做、或 HA 有既有 broker，保持禁用。由客户授权操作自己的配置，不应自动启用。当前仅 Jinja synthetic render+独立 MQTT wire fixture，**没有完整 HA automation runtime 执行测试**。
+5. 可将 ata-automation.example.yaml 导入 HA 自动化 YAML 编辑器（不是 ThingsPanel 原生模板），变量 payload 必须输出原生映射（不要提前 to_json；含 JSON true/false 时 HA 的 literal_eval 会保留字符串），仅在 mqtt.publish 时 to_json；验证当前版本确实是映射值，condition 会拒绝空/非映射；再检查 HA trace、ThingsPanel 实际 QoS1 当前/历史等。示例每5分钟最多1条，不保留消息，只有 read-only MQTT publish；如果不满足、安全验证未做、或 HA 有既有 broker，保持禁用。由客户授权操作自己的配置，不应自动启用。当前仅 Jinja synthetic render+独立 MQTT wire fixture，**没有完整 HA automation runtime 执行测试**。
 6. ATW 热泵可按相同方式另行选真实 zone_1/zone_2 room temperature、tank water temperature、operation status；月能耗仅支持计量设备且月初UTC清零，不能误作累计电量。尚未做 ATW 多点模板/实际设备测试；不要凭空填点名/字段、下发温控或使用任何写权限。
 
 ## 数据与安全口径

@@ -37,6 +37,19 @@ def setup_ha(user,pw):
     result=req('POST','/api/config/config_entries/flow/'+flow['flow_id'],{'broker':'127.0.0.1','port':58148,'username':user,'password':pw,'protocol':'3.1.1'},token)
     assert result.get('type')=='create_entry', 'mqtt flow not created'
     mark('HA native MQTT flow created')
+    def entry():
+        entries=req('GET','/api/config/config_entries/entry?domain=mqtt',token=token)
+        if len(entries)==1 and entries[0].get('state')=='loaded': return entries[0]['entry_id']
+    eid=until(entry,90)
+    opt=req('POST','/api/config/config_entries/options/flow',{'handler':eid},token)
+    assert opt.get('type')=='form' and opt.get('step_id')=='options'
+    saved=req('POST','/api/config/config_entries/options/flow/'+opt['flow_id'],{
+        'discovery':False,'discovery_prefix':'homeassistant','discovery_qos':0,
+        'birth_enable':False,'will_enable':False,'birth_qos':0,'birth_retain':False,
+        'will_qos':0,'will_retain':False},token)
+    assert saved.get('type')=='create_entry'
+    until(entry,90)
+    mark('HA native MQTT discovery birth and will disabled')
     return token
 def test():
     _,tenant=init();tid=api('GET','/api/v1/user/tenant/id',tenant)
@@ -67,9 +80,25 @@ def test():
     def history(key):
         now=int(time.time());return api('GET','/api/v1/telemetry/datas/history',tenant,query={'device_id':dev,'key':key,'start_time':now-600,'end_time':now+5})
     put(21.25,'off'); mark('HA synthetic states ready')
+    # The guide has two related templates: developer-tool JSON output
+    # and the automation variable native mapping. Check actual HA's render.
+    tmpl=(pathlib.Path(__file__).parent/'ata-payload.jinja').read_text()
+    # REST template endpoint returns plain text; read bounded output and decode.
+    headers={'Authorization':'Bearer '+token, 'Content-Type':'application/json'}
+    with OPENER.open(urllib.request.Request(HA+'/api/template',method='POST',headers=headers,data=json.dumps({'template':tmpl}).encode()),timeout=20) as response:
+        assert json.loads(response.read(4096))=={'room_temperature_c':21.25,'unit_error':False}
+    mark('HA actual developer template JSON correct')
     def first():
         trigger();return match(21.25,False)
-    rows=until(first,150)
+    try:
+        rows=until(first,150)
+    except RuntimeError:
+        try:
+            items=current()
+            mark('stock current count '+str(len(items)))
+            mark('numeric present '+str(int('room_temperature_c' in items)))
+        except Exception:pass
+        raise
     passed('actual HA automation MQTT and stock CE tenant current values')
     first_ts=rows['room_temperature_c']['ts']
     put(0,'on')
