@@ -17,7 +17,6 @@ Other entry points: [plugin page in the Resource Center](https://r.thingspanel.c
 
 ## Device profiles
 
-- [MELCloud Home ATA (HA → MQTT)](docs/melcloud-ata/README.md): free installed ThingsPanel device template for read-only room temperature and fault flag; no new connector or vendor cloud login.
 
 ## Publish identity
 
