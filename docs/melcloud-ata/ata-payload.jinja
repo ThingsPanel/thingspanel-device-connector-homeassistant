@@ -1,0 +1,15 @@
+{# Read-only MELCloud Home ATA example. Entity IDs are operator-edited examples.
+   HA last_reported is local state-write time, NOT manufacturer observation time. #}
+{% set temp_id = 'sensor.melcloud_room_temperature' %}
+{% set error_id = 'binary_sensor.melcloud_error' %}
+{% set temp = states(temp_id) %}
+{% set problem = states(error_id) %}
+{% set now_ts = as_timestamp(now()) %}
+{% set temp_ts = as_timestamp(states[temp_id].last_reported, 0) if has_value(temp_id) else 0 %}
+{% set error_ts = as_timestamp(states[error_id].last_reported, 0) if has_value(error_id) else 0 %}
+{% set valid_temp = has_value(temp_id) and is_number(temp) and state_attr(temp_id,'unit_of_measurement') == '°C'
+    and -40 <= (temp|float) <= 80 and 0 <= now_ts-temp_ts <= 1800 %}
+{% set valid_error = has_value(error_id) and problem in ['on','off'] and 0 <= now_ts-error_ts <= 1800 %}
+{% set t = {'room_temperature_c':temp|float} if valid_temp else {} %}
+{% set e = {'unit_error':problem=='on'} if valid_error else {} %}
+{{ dict(t, **e) | to_json }}

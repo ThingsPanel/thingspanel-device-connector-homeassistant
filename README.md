@@ -15,6 +15,10 @@ Click the button, enter the address of your ThingsPanel platform, and you are ta
 
 Other entry points: [plugin page in the Resource Center](https://r.thingspanel.cn/marketplace/plugins/homeassistant) · [signed plugin packages (GitHub Release `plugin-ha-v1.0.0`)](https://github.com/ThingsPanel/thingspanel-installer/releases/tag/plugin-ha-v1.0.0). The release assets are installed by the ThingsPanel installer and are not meant to be downloaded and run by hand. Your platform must run a ThingsPanel version that includes the plugin-install page.
 
+## Device profiles
+
+- [MELCloud Home ATA (HA → MQTT)](docs/melcloud-ata/README.md): free installed ThingsPanel device template for read-only room temperature and fault flag; no new connector or vendor cloud login.
+
 ## Publish identity
 
 - `connectorKey`: `homeassistant`
