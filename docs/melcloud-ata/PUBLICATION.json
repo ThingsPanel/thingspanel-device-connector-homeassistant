@@ -1,0 +1,24 @@
+{
+  "market_template_id": "f9a6e86d-4b63-4670-a000-841d1876f9fc",
+  "version_id": "0dd91ef7-15ad-445e-9562-bfd80f37d63f",
+  "content_checksum": "db12a7c42c19b1703f5afcb2c20abe529d9573995a6dfc911c5ff70c004146a1",
+  "source_template_id": "b1a654f0-b6c1-7956-5785-68ce6361fe63",
+  "submission_id": "26fe8a9e-1b65-4dd4-899f-508cc5bfa677",
+  "approval_response_code": 0,
+  "status": "published",
+  "version": "1.0.0",
+  "cover_url": "https://r.thingspanel.cn/api/market/templates/assets/covers/f9a6e86d-4b63-4670-a000-841d1876f9fc/cover-1798535249908201636.jpg",
+  "cover_sha256": "636e04558eaa6561089ea4156907adeb5932651d9d732a8c2ea7703900da9da2",
+  "receipt": {
+    "state": "confirmed",
+    "marketTemplateId": "f9a6e86d-4b63-4670-a000-841d1876f9fc",
+    "versionId": "0dd91ef7-15ad-445e-9562-bfd80f37d63f",
+    "sourceTemplateId": "b1a654f0-b6c1-7956-5785-68ce6361fe63",
+    "version": "1.0.0",
+    "contentChecksum": "db12a7c42c19b1703f5afcb2c20abe529d9573995a6dfc911c5ff70c004146a1",
+    "requestChecksum": "3642c4460d743890ab96c1667b1dfb647d9b8d4857c9717c18c85e59af1f737f",
+    "templateContract": "native-thing-model-v1",
+    "status": "published"
+  },
+  "public_content_verified": true
+}

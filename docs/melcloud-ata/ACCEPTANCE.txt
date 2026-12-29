@@ -1,0 +1,35 @@
+W33 stock CE and official Home Assistant Core automation synthetic observations only
+START fetch-official-release
+PASS fetch-official-release
+PASS exact stock installer a2c8b50b8caea78b704056494ee2a0445151c03b
+START prepare-stack
+PASS prepare-stack
+START native-prepare
+PASS native-prepare
+START pull-official
+PASS pull-official
+START native-bootstrap
+PASS native-bootstrap
+START start-stack
+PASS start-stack
+START verify-platform
+PASS verify-platform
+START market-config
+PASS market-config
+START market-fixture
+PASS market-fixture
+START stock-api-version
+PASS stock-api-version
+START pull-ha
+PASS pull-ha
+START start-ha
+PASS start-ha
+START ha-automation
+PASS ha-automation
+PASS actual native template publication envelope and separate tenant import
+PASS actual HA automation MQTT and stock CE tenant current values
+PASS actual runtime preserves numeric zero and true boolean
+PASS actual stock CE persisted both types and observations in history
+PASS actual HA unchanged fresh report advances last_reported and expired fault does not block temperature
+PASS actual HA runtime forwards fresh point while omitting separately unavailable point
+PASS actual HA automation withheld payload for two malformed unavailable or wrong unit points
