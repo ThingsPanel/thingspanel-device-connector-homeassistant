@@ -1,9 +1,11 @@
 # W33 MELCloud Home 已授权设备 → ThingsPanel（MQTT 只读复用，非原生插件）
 
+> **这是已有 HA 用户的兼容备选，不是默认接入方式。** 不建议仅为 ThingsPanel 安装 HA。若已有兼容 MAC-568IF-E / MAC-578IF-E / MAC-588IF-E，优先确认[厂商 ECHONET Lite 直接局域网方案](https://mitsubishi-electric.co.nz/wifi/learn_echonet.aspx)，ThingsPanel 的空调支持正在开发、尚未发布。商用空调优先核对设备型号支持的 BACnet/Modbus 原生接口。
+
 ## 已核实、未核实
-- Home Assistant 官方 MELCloud Home 2026.7 集成支持 Mitsubishi Electric ATA 空调和 ATW/Ecodan 热泵。它和 Classic MELCloud 是不同云服务。客户必须先自行合法安装、授权、维护该 HA 集成；本指南不收集云密码，不复制任何厂商登录。厂商官方 FAQ 对第三方账号密码共享有约束；仅复用已有合法、用户授权的 HA 本地状态，不保证厂商商业转售许可。
+- Home Assistant 官方 MELCloud Home 2026.7 集成支持 Mitsubishi Electric ATA 空调和 ATW/Ecodan 热泵。它和 Classic MELCloud 是不同云服务。仅适用于客户已经使用并合法授权、维护该 HA 集成；本指南不收集云密码，不复制任何厂商登录。厂商官方 FAQ 对第三方账号密码共享有约束；仅复用已有合法、用户授权的 HA 本地状态，不保证厂商商业转售许可。
 - ThingsPanel 既有 HA 插件 1.0.0（installer signed catalog source 0b3240e060def50e124495f478a79ea9d1809ab0）发现 light/switch/sensor/binary_sensor，状态数据 ha_state/ha_observed_at。它已能覆盖 MELCloud Home 多数传感器，故无需重复 connector；climate/number/water_heater 不在该版本发现范围。其 stock HA 长期访问 token 仍走 voucher（明文凭据风险），故本交付不推荐将 HA 管理 token 放入普通共享平台。
-- 更窄路径复用 ThingsPanel **现有 MQTT 直连接入**，由客户自己的 HA 已获授权集成向隔离 ThingsPanel 设备 broker 发送观测数据。不是新插件、不是厂商原生云 API、非市场条目；不配置控制、订阅命令、写入热泵或保护参数。之前市场快照与已存在的 HA connector 与本用途不能重复建设。已通过实际 HA Core 2026.7.0 与 CE 1.4.10/backend 1.4.9 的隔离合成遥测验收；无真实 MELCloud 云授权或实物。
+- 更窄路径复用 ThingsPanel **现有 MQTT 直连接入**，由客户自己的 HA 已获授权集成向隔离 ThingsPanel 设备 broker 发送观测数据。不是新插件、不是厂商原生云 API、现有设备模板已正式上架（非独立连接器）；不配置控制、订阅命令、写入热泵或保护参数。之前市场快照与已存在的 HA connector 与本用途不能重复建设。已通过实际 HA Core 2026.7.0 与 CE 1.4.10/backend 1.4.9 的隔离合成遥测验收；无真实 MELCloud 云授权或实物。
 
 ## 先在客户授权的隔离环境配置
 1. 在 HA ≥2026.7 中验证现有 MELCloud Home 集成正常、设备属于客户且数据许可明确；从实体列表核对实际 ATA 室温及故障二进制传感器实体 ID。仅示例用 sensor.melcloud_room_temperature、binary_sensor.melcloud_error，真实 ID 通常不同。
