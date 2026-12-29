@@ -124,19 +124,24 @@ def test():
     # of the freshness limit; production template stays 1800 seconds.
     error_path='/api/states/binary_sensor.melcloud_error'
     temp_path='/api/states/sensor.melcloud_room_temperature'
-    def getstate(path):return req('GET',path,token=token)
-    put(19.75,'off'); error_before=getstate(error_path)
+    def report_times():
+        # HA State.as_dict_json is cached; equal state writes mutate last_reported
+        # in place, but GET /api/states may return its earlier cached timestamp.
+        # Use the exact HA template engine's live State attributes, not stale REST serialization.
+        return render("{% set s = states['binary_sensor.melcloud_error'] %}{{ {'updated': as_timestamp(s.last_updated), 'reported': as_timestamp(s.last_reported)} | to_json }}")
+    put(19.75,'off'); error_before=report_times()
     time.sleep(5)
     req('POST',temp_path,{'state':'22.5','attributes':{'unit_of_measurement':'°C'}},token)
     state_short=tmpl.replace('<= 1800','<= 3')
     assert tmpl.count('<= 1800')==2 and render(state_short)=={'room_temperature_c':22.5}
     req('POST',error_path,{'state':'off','attributes':{'device_class':'problem'}},token)
-    error_after=getstate(error_path)
-    assert error_after['last_updated']==error_before['last_updated']
-    assert error_after['last_reported']>error_before['last_reported']
+    error_after=report_times()
+    assert error_after['updated']==error_before['updated']
+    assert error_after['reported']>error_before['reported']
     assert render(state_short)=={'room_temperature_c':22.5,'unit_error':False}
     passed('actual HA unchanged fresh report advances last_reported and expired fault does not block temperature')
     # Full runtime actions on imported model: bad point omitted, fresh one flows.
+    time.sleep(8)
     put(23.5,'unavailable')
     def partial_temp():
         trigger(); v=current().get('room_temperature_c',{});return v.get('value')==23.5
