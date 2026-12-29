@@ -86,10 +86,12 @@ def test():
     # The guide has two related templates: developer-tool JSON output
     # and the automation variable native mapping. Check actual HA's render.
     tmpl=(pathlib.Path(__file__).parent/'ata-payload.jinja').read_text()
-    # REST template endpoint returns plain text; read bounded output and decode.
+    # REST template endpoint returns plain text, decoded after strict size cap.
     headers={'Authorization':'Bearer '+token, 'Content-Type':'application/json'}
-    with OPENER.open(urllib.request.Request(HA+'/api/template',method='POST',headers=headers,data=json.dumps({'template':tmpl}).encode()),timeout=20) as response:
-        assert json.loads(response.read(4096))=={'room_temperature_c':21.25,'unit_error':False}
+    def render(template):
+        with OPENER.open(urllib.request.Request(HA+'/api/template',method='POST',headers=headers,data=json.dumps({'template':template}).encode()),timeout=20) as response:
+            return json.loads(response.read(4096))
+    assert render(tmpl)=={'room_temperature_c':21.25,'unit_error':False}
     mark('HA actual developer template JSON correct')
     def first():
         trigger();return match(21.25,False)
@@ -117,13 +119,46 @@ def test():
             return all(any(type(v) is type(e) and v==e if type(e) is bool else type(v) in (int,float) and v==e for v in vals) for e in expected)
         until(both,90)
     passed('actual stock CE persisted both types and observations in history')
+    # Actual HA state clock semantics: same-value report advances last_reported
+    # without changing last_updated. Shorten only a local developer-test copy
+    # of the freshness limit; production template stays 1800 seconds.
+    error_path='/api/states/binary_sensor.melcloud_error'
+    temp_path='/api/states/sensor.melcloud_room_temperature'
+    def getstate(path):return req('GET',path,token=token)
+    put(19.75,'off'); error_before=getstate(error_path)
+    time.sleep(5)
+    req('POST',temp_path,{'state':'22.5','attributes':{'unit_of_measurement':'°C'}},token)
+    state_short=tmpl.replace('<= 1800','<= 3')
+    assert tmpl.count('<= 1800')==2 and render(state_short)=={'room_temperature_c':22.5}
+    req('POST',error_path,{'state':'off','attributes':{'device_class':'problem'}},token)
+    error_after=getstate(error_path)
+    assert error_after['last_updated']==error_before['last_updated']
+    assert error_after['last_reported']>error_before['last_reported']
+    assert render(state_short)=={'room_temperature_c':22.5,'unit_error':False}
+    passed('actual HA unchanged fresh report advances last_reported and expired fault does not block temperature')
+    # Full runtime actions on imported model: bad point omitted, fresh one flows.
+    put(23.5,'unavailable')
+    def partial_temp():
+        trigger(); v=current().get('room_temperature_c',{});return v.get('value')==23.5
+    old_error_ts=current()['unit_error']['ts']
+    until(partial_temp,90)
+    time.sleep(3)
+    assert current()['unit_error']['ts']==old_error_ts
+    put('unavailable','on')
+    def partial_error():
+        trigger();v=current().get('unit_error',{});return v.get('value') is True and v['ts']!=old_error_ts
+    last_temp_ts=current()['room_temperature_c']['ts']
+    until(partial_error,90)
+    time.sleep(3)
+    assert current()['room_temperature_c']['ts']==last_temp_ts
+    passed('actual HA runtime forwards fresh point while omitting separately unavailable point')
     time.sleep(12)
     baseline=current(); ts={k:baseline[k]['ts'] for k in ('room_temperature_c','unit_error')}
-    for t,p,u in [('unavailable','on','°C'),(20,'unknown','°C'),(20,'off','°F'),('NaN','on','°C')]:
+    for t,p,u in [('unavailable','unknown','°C'),(20,'unknown','°F'),('NaN','unknown','°C')]:
         put(t,p,u);trigger();time.sleep(3)
     time.sleep(8)
-    assert match(0,True) and all(current()[k]['ts']==v for k,v in ts.items())
-    passed('actual HA automation withheld malformed unavailable and wrong unit data')
+    assert all(current()[k]['ts']==v for k,v in ts.items())
+    passed('actual HA automation withheld payload for two malformed unavailable or wrong unit points')
 if __name__=='__main__':
     try:test()
     except Exception as exc:
