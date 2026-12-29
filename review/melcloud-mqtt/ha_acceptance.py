@@ -52,10 +52,13 @@ def setup_ha(user,pw):
     mark('HA native MQTT discovery birth and will disabled')
     return token
 def test():
-    _,tenant=init();tid=api('GET','/api/v1/user/tenant/id',tenant)
+    admin,source_tenant=init()
+    from native_template import native_capture
+    tenant, config_id=native_capture(admin,source_tenant)
+    tid=api('GET','/api/v1/user/tenant/id',tenant)
     number='W33-LAB-'+secrets.token_hex(5); user='w33-'+secrets.token_hex(9);pw=secrets.token_hex(24)
-    device=api('POST','/api/v1/device',tenant,{'name':'W33 CI synthetic MELCloud ATA','protocol':'MQTT','access_way':'A','device_number':number,'voucher':json.dumps({'username':user,'password':pw})})
-    dev=device['id'];assert device['tenant_id']==tid
+    device=api('POST','/api/v1/device',tenant,{'name':'W33 CI synthetic MELCloud ATA','protocol':'MQTT','access_way':'A','device_number':number,'device_config_id':config_id,'voucher':json.dumps({'username':user,'password':pw})})
+    dev=device['id'];assert device['tenant_id']==tid and device.get('device_config_id')==config_id
     topics=api('GET','/api/v1/device/connection/topics/'+dev,tenant)
     assert topics['available'] is True and any(x['topic']=='devices/telemetry' and x['direction']=='publish' for x in topics['items'])
     subprocess.run([sys.executable,'config/native/prepare.py','--sync-scope'],cwd=ROOT,check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
@@ -125,6 +128,6 @@ if __name__=='__main__':
     try:test()
     except Exception as exc:
         import traceback
-        frames=[f for f in traceback.extract_tb(exc.__traceback__) if pathlib.Path(f.filename).name in ('ha_acceptance.py','lab_api.py')]
+        frames=[f for f in traceback.extract_tb(exc.__traceback__) if pathlib.Path(f.filename).name in ('ha_acceptance.py','lab_api.py','native_template.py')]
         print('DIAG '+type(exc).__name__+' '+','.join(pathlib.Path(f.filename).name+':'+str(f.lineno) for f in frames),flush=True)
         raise SystemExit(1)

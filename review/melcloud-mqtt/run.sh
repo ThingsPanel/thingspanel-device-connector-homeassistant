@@ -7,6 +7,7 @@ umask 077
 CI=$(cd "$(dirname "$0")" && pwd -P)
 BASE=$(dirname "$TP819_LAB_DIR")
 HA="$TP819_PROJECT-ha"
+MARKET="$TP819_PROJECT-market"
 mkdir -m 700 -p "$TP819_LAB_DIR" "$TP819_EVIDENCE" "$BASE/private" "$BASE/ha"
 E="$TP819_EVIDENCE/acceptance.txt"; : > "$E"; STAGE=init
 note(){ printf '%s\n' "$*" | tee -a "$E"; }
@@ -17,7 +18,7 @@ finish(){
     note "FAIL $STAGE exit=$rc; private logs withheld"
     if [[ "$STAGE" == ha-automation ]]; then grep -E '^(PASS|GATE|DIAG) [A-Za-z0-9_ .,:+-]+$' "$BASE/private/$STAGE.log" | tee -a "$E" || true; fi
   fi
-  docker rm -f "$HA" >/dev/null 2>&1 || true
+  docker rm -f "$HA" "$MARKET" >/dev/null 2>&1 || true
   if [[ -f "$TP819_LAB_DIR/docker-compose.yml" && -f "$TP819_LAB_DIR/.env" ]]; then
     (cd "$TP819_LAB_DIR" && docker compose down --volumes --remove-orphans) >/dev/null 2>&1 || true
   fi
@@ -35,11 +36,22 @@ git -C "$BASE/private/installer-source" archive "$actual" | tar -xf - -C "$TP819
 note "PASS exact stock installer $actual"
 cd "$TP819_LAB_DIR"
 step prepare-stack python3 "$CI/prepare_stack.py" "$PWD"
+# No live market requests: only mock fixture under the isolated Compose network.
+python3 - <<'PYTHON'
+from pathlib import Path
+p=Path('docker-compose.yml');s=p.read_text()
+needle='    - GOTP_LOG_LEVEL=error'
+assert s.count(needle)==1
+p.write_text(s.replace(needle,needle+'\n    - GOTP_MARKET_BASE_URL=http://w33-market:8081'))
+PYTHON
 step native-prepare python3 config/native/prepare.py
 step pull-official docker compose pull
 step native-bootstrap python3 config/native/prepare.py --bootstrap
 step start-stack docker compose up -d --pull never --wait --wait-timeout 360
 step verify-platform python3 config/native/prepare.py --verify
+step market-config docker compose exec -T backend sh -ec 'test "$GOTP_MARKET_BASE_URL" = http://w33-market:8081'
+# The fixture receives no real account/market token and never forwards requests.
+step market-fixture docker run -d --name "$MARKET" --network "${TP819_PROJECT}_thingspanel_network" --network-alias w33-market -p 127.0.0.1:58189:8081 -v "$CI/template_market_fixture.py:/app/fixture.py:ro" --read-only --cap-drop ALL python:3.12-alpine python /app/fixture.py
 step stock-api-version python3 -c 'import urllib.request,json; r=json.load(urllib.request.urlopen("http://127.0.0.1:58140/api/v1/sys_version",timeout=15)); assert r["data"]["version"]=="v1.4.9"'
 cat > "$BASE/ha/configuration.yaml" <<'YAML'
 homeassistant:

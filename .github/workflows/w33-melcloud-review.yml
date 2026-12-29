@@ -23,12 +23,15 @@ jobs:
           sudo env "PATH=$PATH" "GITHUB_ACTIONS=$GITHUB_ACTIONS" "RUNNER_OS=$RUNNER_OS" "RUNNER_ARCH=$RUNNER_ARCH" "RUNNER_TEMP=$RUNNER_TEMP" "TP819_PROJECT=$TP819_PROJECT" "TP819_LAB_DIR=$TP819_LAB_DIR" "TP819_EVIDENCE=$TP819_EVIDENCE" bash review/melcloud-mqtt/run.sh || rc=$?
           if sudo test -f "$TP819_EVIDENCE/acceptance.txt"; then
             sudo chown "$(id -u):$(id -g)" "$(dirname "$TP819_LAB_DIR")" "$TP819_EVIDENCE" "$TP819_EVIDENCE/acceptance.txt"
+            sudo find "$TP819_EVIDENCE" -maxdepth 1 -name "template-*.json" -type f -exec chown "$(id -u):$(id -g)" {} +
           fi
           exit "$rc"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: W33-review-${{ github.run_id }}
-          path: ${{ runner.temp }}/${{ env.TP819_PROJECT }}/evidence/acceptance.txt
+          path: |
+            ${{ runner.temp }}/${{ env.TP819_PROJECT }}/evidence/acceptance.txt
+            ${{ runner.temp }}/${{ env.TP819_PROJECT }}/evidence/template-*.json
           if-no-files-found: warn
           retention-days: 14
